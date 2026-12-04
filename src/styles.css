@@ -673,7 +673,7 @@ kbd {
 .ks-mat-current strong { display: block; font-size: 13px; font-weight: 500; }
 .ks-mat-current span { font-size: 10.5px; color: var(--muted); }
 .ks-mat-group { display: flex; flex-direction: column; gap: 6px; }
-.ks-mat-group__label { font-size: 9.5px; color: var(--faint); letter-spacing: 0.2em; text-transform: uppercase; margin-top: 4px; }
+.ks-mat-group__label { font-size: 9.5px; color: var(--muted); opacity: 0.75; letter-spacing: 0.2em; text-transform: uppercase; margin-top: 4px; }
 .ks-mats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
 .ks-mat { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; border-radius: 10px; border: 1px solid transparent; color: var(--muted); transition: all 0.2s; }
 .ks-mat:hover { color: var(--ink-2); background: rgba(255, 255, 255, 0.03); }

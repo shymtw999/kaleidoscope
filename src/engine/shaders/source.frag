@@ -15,8 +15,8 @@ uniform float u_time;     // integrated flow time
 uniform float u_rtime;    // real time
 
 uniform vec4 u_sA[MAX_SHAPES]; // animated centre x, y, size, angle  (CPU-integrated)
-uniform vec4 u_sB[MAX_SHAPES]; // type, param, seed, colorT
-uniform vec4 u_sC[MAX_SHAPES]; // breathe, -, -, -
+uniform vec4 u_sB[MAX_SHAPES]; // type*16 + param, breathe, seed, colorT
+// (two arrays = 128 vectors: fits WebGL2's guaranteed 224 fragment uniform vectors)
 uniform int u_count;
 uniform float u_softness;
 uniform float u_fluidity;
@@ -197,7 +197,7 @@ void main() {
   // ── Liquid deformation of the chamber contents ──
   vec2 fv = flowVel(v_uv);
   vec2 warp = vec2(fbm3(p * 1.6 + vec2(0.0, T * 0.31)), fbm3(p * 1.6 + vec2(5.2, -T * 0.27))) - 0.5;
-  vec2 pw = p + warp * u_fluidity * 0.16 * u_matFlow + fv * 0.16;
+  vec2 pw = p + warp * u_fluidity * 0.16 * u_matFlow + fv * 0.34;
   float rw = length(pw);
   pw += (rw > 1e-4 ? pw / rw : vec2(0.0)) * sin(rw * 11.0 - T * 2.2) * u_wave * 0.03 * u_matFlow;
 
@@ -213,7 +213,8 @@ void main() {
     if (i >= u_count) break;
     vec4 A = u_sA[i];
     vec4 B = u_sB[i];
-    vec4 C = u_sC[i];
+    float typeF = floor(B.x / 16.0);
+    float prm = B.x - typeF * 16.0;
     float s = A.z;
     vec2 d0 = pw - A.xy;
     float reach = s * 1.45 + (u_emission > 0.05 ? s * 0.9 * u_emission : 0.0) + 0.02;
@@ -221,12 +222,12 @@ void main() {
 
     float ang = A.w;
     // Jelly/liquid pieces breathe (non-uniform scale) instead of staying rigid.
-    float breathe = C.x;
+    float breathe = B.y;
     vec2 lp = rot(-ang) * d0 / s;
     lp *= vec2(breathe, 1.0 / breathe);
 
-    int type = int(B.x + 0.5);
-    float d = shapeSDF(type, lp, B.y, B.z);
+    int type = int(typeF + 0.5);
+    float d = shapeSDF(type, lp, prm, B.z);
 
     // Emission halo outside the body (neon glow, emissive glass).
     if (d > 0.0) {
@@ -244,8 +245,8 @@ void main() {
 
     // SDF gradient → surface slope direction (world space)
     const float e = 0.015;
-    float dx = shapeSDF(type, lp + vec2(e, 0.0), B.y, B.z) - d;
-    float dy = shapeSDF(type, lp + vec2(0.0, e), B.y, B.z) - d;
+    float dx = shapeSDF(type, lp + vec2(e, 0.0), prm, B.z) - d;
+    float dy = shapeSDF(type, lp + vec2(0.0, e), prm, B.z) - d;
     vec2 g = vec2(dx, dy);
     g = length(g) > 1e-6 ? normalize(g) : vec2(0.0);
     vec2 gW = rot(ang) * g;

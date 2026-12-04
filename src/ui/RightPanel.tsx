@@ -99,8 +99,8 @@ function FalloffCurve() {
       <line x1="0" y1="58" x2="200" y2="58" stroke="rgba(255,255,255,.08)" />
       <polyline points={`0,58 ${pts.join(' ')} 200,58`} fill="url(#kfall)" opacity=".12" />
       <polyline points={pts.join(' ')} fill="none" stroke="url(#kfall)" strokeWidth="1.6" />
-      <text x="2" y="60" fontSize="7" fill="rgba(255,255,255,.35)">centre</text>
-      <text x="176" y="60" fontSize="7" fill="rgba(255,255,255,.35)">edge</text>
+      <text x="4" y="17" fontSize="7" fill="rgba(255,255,255,.35)">centre</text>
+      <text x="178" y="17" fontSize="7" fill="rgba(255,255,255,.35)">edge</text>
     </svg>
   );
 }

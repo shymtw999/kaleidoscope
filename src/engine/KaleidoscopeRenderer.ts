@@ -109,7 +109,8 @@ export class KaleidoscopeRenderer {
   private discreteSig = '';
 
   private animA = new Float32Array(64 * 4);
-  private animC = new Float32Array(64 * 4);
+  private animB = new Float32Array(64 * 4);
+  private maxShapes = 64;
   private spinTime = 0;
   private flowTime = 0;
   private realTime = 0;
@@ -163,10 +164,14 @@ export class KaleidoscopeRenderer {
   private initGPU(): void {
     const gl = this.gl;
     this.fmt = detectFormats(gl);
+    // Shape capacity adapts to the device's uniform budget (2 vec4 per piece).
+    const maxVec = gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) as number;
+    this.maxShapes = maxVec >= 200 ? 64 : 32;
+    const srcBody = sourceFS.replace('#define MAX_SHAPES 64', `#define MAX_SHAPES ${this.maxShapes}`);
     this.progs = {
       flow: new Program(gl, FULLSCREEN_VS, header(flowFS), 'flow'),
       bg: new Program(gl, FULLSCREEN_VS, header(backgroundFS), 'background'),
-      src: new Program(gl, FULLSCREEN_VS, header(sourceFS), 'source'),
+      src: new Program(gl, FULLSCREEN_VS, header(srcBody), 'source'),
       kal: new Program(gl, FULLSCREEN_VS, header(kaleidoFS), 'kaleido'),
       fin: new Program(gl, FULLSCREEN_VS, header(finalFS), 'final'),
     };
@@ -316,8 +321,8 @@ export class KaleidoscopeRenderer {
       // Fold discontinuity (crossing a mirror) → no impulse.
       if (Math.hypot(dx, dy) < 0.08) {
         const g = (1.4 * strength) / Math.max(dt, 1 / 120);
-        this.pointerForce[0] += Math.max(-1, Math.min(1, dx * g * 0.016));
-        this.pointerForce[1] += Math.max(-1, Math.min(1, dy * g * 0.016));
+        this.pointerForce[0] = Math.max(-1.5, Math.min(1.5, this.pointerForce[0] + dx * g * 0.05));
+        this.pointerForce[1] = Math.max(-1.5, Math.min(1.5, this.pointerForce[1] + dy * g * 0.05));
       }
     }
     this.pointerUV = uv;
@@ -534,7 +539,7 @@ export class KaleidoscopeRenderer {
       .f('u_encoded', this.fmt.hasFloat ? 0 : 1)
       .v2('u_mouse', this.pointerUV?.[0] ?? -10, this.pointerUV?.[1] ?? -10)
       .v2('u_force', this.pointerForce[0] * (1 - c.viscosity * 0.6), this.pointerForce[1] * (1 - c.viscosity * 0.6))
-      .f('u_radius', 0.045 + c.fluidity * 0.04);
+      .f('u_radius', 0.05 + c.fluidity * 0.04);
     this.draw();
     this.flow.swap();
     this.pointerForce = [0, 0];
@@ -573,7 +578,10 @@ export class KaleidoscopeRenderer {
       this.animA[o + 1] = (y + dy + gy * (sag + j)) * fit;
       this.animA[o + 2] = s * scale;
       this.animA[o + 3] = r0 + this.spinTime * spin * 0.6;
-      this.animC[o] = 1 + 0.05 * mf * c.fluidity * Math.sin(T * 1.7 * sp + ph * 3);
+      this.animB[o] = sh.b[o] * 16 + Math.min(15.99, Math.max(0, sh.b[o + 1]));
+      this.animB[o + 1] = 1 + 0.05 * mf * c.fluidity * Math.sin(T * 1.7 * sp + ph * 3);
+      this.animB[o + 2] = sh.b[o + 2];
+      this.animB[o + 3] = sh.b[o + 3];
     }
   }
 
@@ -620,7 +628,7 @@ export class KaleidoscopeRenderer {
     const s = this.progs.src.use();
     this.srcRT.bind();
     this.setPalette(s);
-    const n = this.shapes.count;
+    const n = Math.min(this.shapes.count, this.maxShapes);
     this.animateShapes();
     const radial = this.mirrors.isRadial;
     s.i('u_cullMode', radial ? 1 : 2)
@@ -638,8 +646,7 @@ export class KaleidoscopeRenderer {
       .f('u_time', this.flowTime)
       .f('u_rtime', this.realTime)
       .v4a('u_sA[0]', this.animA, n)
-      .v4a('u_sB[0]', this.shapes.b, n)
-      .v4a('u_sC[0]', this.animC, n)
+      .v4a('u_sB[0]', this.animB, n)
       .i('u_count', n)
       .f('u_softness', c.edgeSoftness)
       .f('u_fluidity', c.fluidity)

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { DEFAULT_PARAMS, sanitizeParams } from '../engine/params';
+import { sanitizeParams } from '../engine/params';
+import { rendererRef } from '../engine/rendererRef';
 import type { KaleidoParams, MaterialId, PaletteId, Preset } from '../engine/types';
 import { getMaterial } from '../engine/MaterialSystem';
 import { PALETTE_MAP, randomPalette } from '../engine/ColorSystem';
@@ -130,7 +131,11 @@ export const useStudio = create<StudioState>((set, get) => {
         return { history: h, params: prev, activePresetId: null };
       }),
 
-    reset: () => set((s) => ({ history: pushHistory(), params: { ...DEFAULT_PARAMS, zoom: 1 }, activePresetId: null, lastStyle: s.lastStyle })),
+    // "Default" = the signature look the studio opens with.
+    reset: () => {
+      rendererRef.current?.resetView();
+      set({ history: pushHistory(), params: { ...presetToParams(BUILT_IN_PRESETS[0]), zoom: 1 }, activePresetId: BUILT_IN_PRESETS[0].id });
+    },
 
     togglePause: () => set((s) => ({ paused: !s.paused })),
     setQuality: (quality) => set({ quality }),

@@ -28,8 +28,10 @@ export function Stage() {
       return;
     }
     rendererRef.current = renderer;
-    // Debug/automation handle (read-only usage in verification scripts).
-    (window as unknown as { __ks?: unknown }).__ks = { renderer, store: useStudio };
+    // Automation/debug handle — dev server or ?debug only.
+    if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) {
+      (window as unknown as { __ks?: unknown }).__ks = { renderer, store: useStudio };
+    }
     const st = useStudio.getState();
     renderer.setParams(st.params);
     renderer.setRuntime({ paused: st.paused, quality: st.quality });

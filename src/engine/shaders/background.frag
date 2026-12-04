@@ -126,7 +126,7 @@ void main() {
   vec2 fv = flowVel(v_uv);
   float T = u_time;
   vec2 warp = vec2(vnoise(p * 1.3 + vec2(0.0, T * 0.21)), vnoise(p * 1.3 + vec2(4.7, -T * 0.17))) - 0.5;
-  vec2 pw = p + warp * u_fluidity * 0.22 * u_matFlow + fv * 0.12;
+  vec2 pw = p + warp * u_fluidity * 0.22 * u_matFlow + fv * 0.26;
   float r0 = length(pw);
   pw += (r0 > 1e-4 ? pw / r0 : vec2(0.0)) * sin(r0 * 9.0 - T * 1.6) * u_wave * 0.025;
 

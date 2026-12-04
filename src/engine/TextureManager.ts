@@ -17,12 +17,23 @@ export async function decodeImageFile(file: File): Promise<ImageBitmap> {
   const { width, height } = probe;
   const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(width, height));
   if (scale >= 1) return probe;
-  probe.close();
-  return createImageBitmap(file, {
-    resizeWidth: Math.round(width * scale),
-    resizeHeight: Math.round(height * scale),
-    resizeQuality: 'high',
-  });
+  const w = Math.round(width * scale);
+  const h = Math.round(height * scale);
+  try {
+    const out = await createImageBitmap(probe, { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' });
+    probe.close();
+    return out;
+  } catch {
+    // Older Safari: resize options unsupported → down-scale through a canvas.
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d')!;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(probe, 0, 0, w, h);
+    probe.close();
+    return createImageBitmap(c);
+  }
 }
 
 export class TextureManager {
