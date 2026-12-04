@@ -8,7 +8,7 @@ A real-time generative kaleidoscope for the browser, built on WebGL2. The mirror
 
 ```bash
 npm install
-npm run dev        # http://127.0.0.1:5173
+npm run dev        # http://127.0.0.1:5188  (repo browser: /repo.html)
 npm run build      # production bundle in dist/ (~95 KB gzip)
 npm run preview
 ```

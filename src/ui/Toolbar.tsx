@@ -84,6 +84,9 @@ export function Toolbar() {
         <IconButton label={showUI ? 'Hide panels' : 'Show panels'} onClick={() => setShowUI(!showUI)} kbd="H">
           {showUI ? <Icon.EyeOff size={17} /> : <Icon.Eye size={17} />}
         </IconButton>
+        <a className="ks-btn ks-btn--ghost" href="./repo.html" title="Browse the source repository" aria-label="Repository">
+          <Icon.Code size={17} />
+        </a>
         <IconButton label="Shortcuts & help" onClick={() => setModal('help')} kbd="?">
           <Icon.Help size={17} />
         </IconButton>
